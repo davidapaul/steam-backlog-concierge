@@ -1,0 +1,9 @@
+project_id              = "your-gcp-project-id"
+region                  = "us-central1"
+environment             = "production"
+service_name            = "steam-backlog-concierge"
+container_image         = "us-central1-docker.pkg.dev/your-gcp-project-id/steam-backlog-concierge/agent:latest"
+enable_gcp_dlp          = true
+enable_model_armor      = false
+model_armor_template_id = ""
+steam_data_mode         = "synthetic"

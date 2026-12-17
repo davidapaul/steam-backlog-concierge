@@ -1,0 +1,78 @@
+name: AgentOps CI & Evaluation Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint-test-and-eval:
+    name: Lint, Unit Tests, and Golden Evals
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run Ruff lint & security checks
+        run: |
+          ruff check steam_concierge tests evals
+          ruff format --check steam_concierge tests evals
+
+      - name: Run pytest test suite
+        env:
+          APP_ENV: local
+          STEAM_DATA_MODE: synthetic
+          OTEL_EXPORTER: none
+        run: pytest -v
+
+      - name: Validate ADK golden evaluation dataset (offline contract gate)
+        run: python evals/run_evals.py --mode offline
+
+      - name: Run live ADK AgentEvaluator regression suite (when API key secret is configured)
+        if: ${{ vars.ENABLE_LIVE_EVALS == 'true' }}
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          STEAM_DATA_MODE: synthetic
+        run: python evals/run_evals.py --mode live
+
+  terraform-validate:
+    name: Terraform IaC Format & Validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.0"
+
+      - name: Terraform format check
+        working-directory: infra/terraform
+        run: terraform fmt -check -recursive
+
+      - name: Terraform init (no backend)
+        working-directory: infra/terraform
+        run: terraform init -backend=false
+
+      - name: Terraform validate
+        working-directory: infra/terraform
+        run: terraform validate

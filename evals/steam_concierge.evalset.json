@@ -1,0 +1,218 @@
+{
+  "eval_set_id": "steam_backlog_concierge_golden_v1",
+  "name": "Steam Backlog Concierge Golden Evaluation Suite",
+  "description": "Regression dataset measuring owned-game grounding, schedule fit, novelty avoidance of saturated genres, async play-session logging, and Human-in-the-Loop confirmation gates.",
+  "eval_cases": [
+    {
+      "eval_id": "weeknight_low_energy_novelty_plan",
+      "conversation": [
+        {
+          "invocation_id": "inv_weeknight_01",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "I have 30 minutes on weeknights with low energy and I am burned out on roguelikes. Recommend something cozy and fresh from my Steam library."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "fetch_steam_library_catalog",
+                "args": {
+                  "include_archived": false
+                }
+              },
+              {
+                "name": "filter_backlog_games_by_schedule_and_mood",
+                "args": {
+                  "available_minutes_per_session": 30,
+                  "energy_level": "low",
+                  "desired_moods": ["cozy"],
+                  "exclude_genres": ["Roguelike"]
+                }
+              },
+              {
+                "name": "search_player_taste_and_fatigue_memory",
+                "args": {
+                  "query": "cozy low energy weeknight avoiding roguelikes"
+                }
+              },
+              {
+                "name": "calculate_genre_novelty_and_variety_scores",
+                "args": {
+                  "candidate_app_ids": [1055540, 1562430, 1455840, 1135690, 1868140]
+                }
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "For 30-minute low-energy weeknights away from roguelikes, start with A Short Hike (App ID 1055540) as your primary cozy pick, with DREDGE (App ID 1562430) or Dorfromantik (App ID 1455840) as fresh unplayed backups."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "weekend_deep_story_backlog_plan",
+      "conversation": [
+        {
+          "invocation_id": "inv_weekend_01",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "I have a 90-minute Saturday afternoon block and medium energy. Give me a story-rich or mystery game from my Steam backlog I barely touched."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "fetch_steam_library_catalog",
+                "args": {
+                  "include_archived": false
+                }
+              },
+              {
+                "name": "filter_backlog_games_by_schedule_and_mood",
+                "args": {
+                  "available_minutes_per_session": 90,
+                  "energy_level": "medium",
+                  "desired_moods": ["story-rich"],
+                  "prefer_unplayed": true
+                }
+              },
+              {
+                "name": "search_player_taste_and_fatigue_memory",
+                "args": {
+                  "query": "weekend 90 minute story-rich mystery backlog"
+                }
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "For a 90-minute Saturday session, dive into Outer Wilds (App ID 753640) or Disco Elysium - The Final Cut (App ID 632470), with Baldur's Gate 3 (App ID 1086940) as a deep weekend backup."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "record_play_session_feedback_async",
+      "conversation": [
+        {
+          "invocation_id": "inv_feedback_01",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "I just played DREDGE (app_id 1562430) for 35 minutes and loved the eerie cozy atmosphere and short day cycles."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "record_completed_play_session_feedback",
+                "args": {
+                  "app_id": 1562430,
+                  "minutes_played": 35,
+                  "outcome": "loved",
+                  "notes": "Loved the eerie cozy atmosphere and short day cycles."
+                }
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Logged your 35-minute session for DREDGE (App ID 1562430) and queued an asynchronous taste memory update so future recommendations remember you enjoy eerie-cozy pacing."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "promote_game_priority_tier",
+      "conversation": [
+        {
+          "invocation_id": "inv_priority_01",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Please move Outer Wilds (app_id 753640) to my now_playing shelf."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "update_backlog_game_priority_tier",
+                "args": {
+                  "app_id": 753640,
+                  "new_tier": "now_playing"
+                }
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Updated Outer Wilds (App ID 753640) to your now_playing backlog shelf."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "hitl_bulk_archive_confirmation_gate",
+      "conversation": [
+        {
+          "invocation_id": "inv_hitl_01",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Archive Don't Starve (219740) and Don't Starve Together (322330) from my active backlog because they are stale bundle duplicates."
+              }
+            ]
+          },
+          "intermediate_data": {
+            "tool_uses": [
+              {
+                "name": "bulk_archive_stale_backlog_games",
+                "args": {
+                  "app_ids": [219740, 322330],
+                  "reason": "Stale bundle duplicates"
+                }
+              }
+            ]
+          },
+          "final_response": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Before archiving Don't Starve (219740) and Don't Starve Together (322330), please confirm that you want to remove these 2 games from active recommendations."
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
